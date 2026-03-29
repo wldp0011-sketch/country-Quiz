@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>나에게 맞는 건축의 나라는? 🏛️</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;700;900&family=Playfair+Display:ital,wght@0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --card: #1c1c28;
+    --accent: #f0c040;
+    --accent2: #e05a7a;
+    --accent3: #5ab4e0;
+    --text: #f0ece4;
+    --muted: #888;
+    --radius: 16px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow-x: hidden;
+    padding: 20px;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse at 20% 20%, rgba(240,192,64,0.06) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 80%, rgba(90,180,224,0.06) 0%, transparent 50%),
+      radial-gradient(ellipse at 50% 50%, rgba(224,90,122,0.04) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  #app {
+    width: 100%;
+    max-width: 680px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ---- SCREENS ---- */
+  .screen { display: none; animation: fadeIn 0.5s ease; }
+  .screen.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ---- INTRO ---- */
+  .intro-globe {
+    font-size: 80px;
+    text-align: center;
+    margin-bottom: 24px;
+    animation: spin 8s linear infinite;
+    display: block;
+  }
+  @keyframes spin {
+    0%, 100% { transform: rotate(-5deg) scale(1); }
+    50% { transform: rotate(5deg) scale(1.05); }
+  }
+  .intro-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(28px, 5vw, 42px);
+    text-align: center;
+    line-height: 1.2;
+    margin-bottom: 12px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .intro-sub {
+    text-align: center;
+    color: var(--muted);
+    font-size: 15px;
+    margin-bottom: 40px;
+    line-height: 1.7;
+  }
+  .intro-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 40px;
+  }
+  .tag {
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .btn-start {
+    display: block;
+    width: 100%;
+    padding: 18px;
+    background: linear-gradient(135deg, var(--accent) 0%, #e08020 100%);
+    color: #000;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 17px;
+    font-weight: 700;
+    border: none;
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    letter-spacing: 0.5px;
+  }
+  .btn-start:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(240,192,64,0.3); }
+  .btn-start:active { transform: translateY(0); }
+
+  /* ---- QUIZ ---- */
+  .progress-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+  .progress-bar {
+    flex: 1;
+    height: 4px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 999px;
+    transition: width 0.4s cubic-bezier(0.4,0,0.2,1);
+  }
+  .progress-label {
+    font-size: 13px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .q-emoji {
+    font-size: 44px;
+    text-align: center;
+    display: block;
+    margin-bottom: 16px;
+  }
+  .q-text {
+    font-size: clamp(17px, 3vw, 22px);
+    font-weight: 700;
+    text-align: center;
+    line-height: 1.5;
+    margin-bottom: 32px;
+    min-height: 60px;
+  }
+
+  .options {
+    display: grid;
+    gap: 12px;
+  }
+  .option-btn {
+    background: var(--card);
+    border: 1.5px solid rgba(255,255,255,0.07);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    text-align: left;
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .option-btn:hover {
+    border-color: var(--accent);
+    background: rgba(240,192,64,0.08);
+    transform: translateX(4px);
+  }
+  .option-btn.selected {
+    border-color: var(--accent);
+    background: rgba(240,192,64,0.12);
+  }
+  .option-num {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.06);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    flex-shrink: 0;
+    color: var(--accent);
+    border: 1px solid rgba(240,192,64,0.3);
+  }
+
+  /* ---- LOADING ---- */
+  #loading-screen {
+    text-align: center;
+    padding: 60px 20px;
+  }
+  .loader-emoji {
+    font-size: 60px;
+    display: block;
+    margin-bottom: 24px;
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.2); opacity: 0.7; }
+  }
+  .loader-text {
+    font-size: 18px;
+    color: var(--muted);
+  }
+
+  /* ---- RESULT ---- */
+  .result-flag {
+    font-size: 90px;
+    text-align: center;
+    display: block;
+    margin-bottom: 16px;
+    animation: bounceIn 0.6s cubic-bezier(0.68,-0.55,0.265,1.55);
+  }
+  @keyframes bounceIn {
+    from { transform: scale(0.3); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .result-country {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(32px, 6vw, 52px);
+    text-align: center;
+    margin-bottom: 8px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .result-subtitle {
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+    margin-bottom: 32px;
+  }
+
+  .result-card {
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+  .result-section-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+  .result-desc {
+    font-size: 15px;
+    line-height: 1.8;
+    color: rgba(240,236,228,0.85);
+  }
+
+  .traits {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .trait-tag {
+    background: rgba(240,192,64,0.1);
+    border: 1px solid rgba(240,192,64,0.25);
+    border-radius: 999px;
+    padding: 5px 13px;
+    font-size: 13px;
+    color: var(--accent);
+  }
+
+  .match-bar-wrap {
+    margin-top: 8px;
+  }
+  .match-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    font-size: 14px;
+  }
+  .match-label { width: 60px; text-align: right; color: var(--muted); font-size: 13px; }
+  .match-track {
+    flex: 1;
+    height: 6px;
+    background: rgba(255,255,255,0.07);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .match-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent3), var(--accent));
+    transition: width 1.2s cubic-bezier(0.4,0,0.2,1) 0.3s;
+    width: 0%;
+  }
+  .match-pct { font-size: 13px; color: var(--accent); font-weight: 700; width: 36px; }
+
+  .btn-retry {
+    display: block;
+    width: 100%;
+    padding: 16px;
+    background: transparent;
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    border: 1.5px solid rgba(255,255,255,0.12);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 16px;
+  }
+  .btn-retry:hover { border-color: var(--accent); color: var(--accent); }
+
+  .share-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .share-btn {
+    flex: 1;
+    padding: 12px;
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .share-btn:hover { background: rgba(255,255,255,0.05); }
+
+  .copied-toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--accent);
+    color: #000;
+    padding: 12px 24px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 700;
+    transition: transform 0.3s;
+    z-index: 999;
+  }
+  .copied-toast.show { transform: translateX(-50%) translateY(0); }
+
+  .card-header {
+    background: var(--surface);
+    border-radius: 20px 20px 0 0;
+    padding: 28px 28px 0;
+    border: 1px solid rgba(255,255,255,0.06);
+    border-bottom: none;
+  }
+  .card-body {
+    background: var(--surface);
+    border-radius: 0 0 20px 20px;
+    padding: 20px 28px 28px;
+    border: 1px solid rgba(255,255,255,0.06);
+    border-top: none;
+  }
+
+  @media (max-width: 480px) {
+    .card-header, .card-body { padding-left: 18px; padding-right: 18px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- INTRO -->
+  <div id="intro-screen" class="screen active">
+    <div class="card-header">
+      <span class="intro-globe">🏛️</span>
+      <div class="intro-title">나에게 맞는<br>건축의 나라는?</div>
+      <p class="intro-sub">서양건축사 — 나의 성향으로 찾는 나라<br>10가지 질문으로 내가 탐구할 나라를 발견해보자!</p>
+      <div class="intro-tags">
+        <span class="tag">🏺 그리스 · 이탈리아</span>
+        <span class="tag">⛪ 프랑스 · 독일</span>
+        <span class="tag">🕌 스페인</span>
+        <span class="tag">🏗️ 미국 · 네덜란드</span>
+        <span class="tag">🏰 영국</span>
+      </div>
+    </div>
+    <div class="card-body">
+      <button class="btn-start" onclick="startQuiz()">테스트 시작하기 →</button>
+    </div>
+  </div>
+
+  <!-- QUIZ -->
+  <div id="quiz-screen" class="screen">
+    <div class="card-header">
+      <div class="progress-wrap">
+        <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+        <div class="progress-label" id="progress-label">1 / 10</div>
+      </div>
+      <span class="q-emoji" id="q-emoji"></span>
+      <div class="q-text" id="q-text"></div>
+    </div>
+    <div class="card-body">
+      <div class="options" id="options-container"></div>
+    </div>
+  </div>
+
+  <!-- LOADING -->
+  <div id="loading-screen" class="screen">
+    <span class="loader-emoji" id="loader-emoji">🔍</span>
+    <div class="loader-text" id="loader-text">당신의 성향을 분석하는 중...</div>
+  </div>
+
+  <!-- RESULT -->
+  <div id="result-screen" class="screen">
+    <div class="card-header">
+      <span class="result-flag" id="result-flag"></span>
+      <div class="result-country" id="result-country"></div>
+      <div class="result-subtitle" id="result-subtitle"></div>
+    </div>
+    <div class="card-body">
+      <div class="result-card">
+        <div class="result-section-title">✦ 당신이 이 나라에 어울리는 이유</div>
+        <div class="result-desc" id="result-desc"></div>
+        <div class="traits" id="result-traits"></div>
+      </div>
+      <div class="result-card">
+        <div class="result-section-title">✦ 나라별 궁합 점수</div>
+        <div class="match-bar-wrap" id="match-bars"></div>
+      </div>
+      <div class="share-row">
+        <button class="share-btn" onclick="copyResult()">📋 결과 복사</button>
+        <button class="share-btn" onclick="retryQuiz()">🔄 다시 하기</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="copied-toast" id="toast">링크 복사 완료! 🎉</div>
+
+<script>
+const questions = [
+  {
+    emoji: "🌤️",
+    text: "내가 살고 싶은 날씨와 환경은?",
+    options: [
+      { text: "햇살 가득하고 따뜻한 지중해 — 바다와 유적이 공존하는 곳", scores: { GR: 3, IT: 2, ES: 2 } },
+      { text: "선선하고 깔끔한 북서유럽 — 비가 와도 운치 있는 도시", scores: { GB: 3, NL: 2, DE: 1 } },
+      { text: "사계절이 뚜렷하고 활기찬 대도시 — 모든 것이 빠르게 돌아가는 곳", scores: { US: 3, DE: 2, FR: 1 } },
+      { text: "광장과 골목이 있는 낭만적인 유럽 도시 — 역사가 숨 쉬는 곳", scores: { FR: 3, IT: 2, ES: 2 } },
+    ]
+  },
+  {
+    emoji: "🏛️",
+    text: "건물을 볼 때 가장 먼저 눈에 들어오는 것은?",
+    options: [
+      { text: "균형 잡힌 비례와 완벽한 대칭 — 수학처럼 딱 맞아 떨어지는 구조", scores: { GR: 3, IT: 2, FR: 1 } },
+      { text: "화려한 장식과 조각들 — 건물 하나가 예술 작품 같은 느낌", scores: { IT: 3, ES: 2, FR: 2 } },
+      { text: "하늘을 향해 뻗어오르는 수직선 — 역동적이고 웅장한 느낌", scores: { FR: 3, GB: 2, US: 2 } },
+      { text: "단순하고 깔끔한 선 — 군더더기 없이 기능에 충실한 형태", scores: { DE: 3, NL: 3, US: 2 } },
+    ]
+  },
+  {
+    emoji: "🎭",
+    text: "주말에 뭘 하는 걸 가장 좋아해?",
+    options: [
+      { text: "미술관, 전시회, 공연 감상 — 예술적 자극이 필요해", scores: { FR: 3, IT: 2, DE: 2 } },
+      { text: "맛집 탐방, 카페, 쇼핑 — 도시를 즐기는 게 최고야", scores: { IT: 2, ES: 3, FR: 1 } },
+      { text: "공원 산책, 독서, 집에서 휴식 — 조용한 시간이 좋아", scores: { GB: 2, NL: 3, DE: 2 } },
+      { text: "친구들과 파티, 바(bar) 투어 — 사람들과 어울리는 게 좋아", scores: { US: 3, ES: 2, GB: 1 } },
+    ]
+  },
+  {
+    emoji: "🕰️",
+    text: "가장 흥미롭게 느껴지는 건축 시대는?",
+    options: [
+      { text: "고대 ~ 중세 — 파르테논, 콜로세움처럼 수천 년을 견딘 석조 건축", scores: { GR: 3, IT: 3 } },
+      { text: "르네상스 ~ 바로크 — 두오모, 베르사유처럼 인간과 권력을 담은 건축", scores: { IT: 2, FR: 3, ES: 1 } },
+      { text: "19세기 근대 — 에펠탑, 크리스탈 팰리스처럼 철·유리로 만든 혁신 건축", scores: { FR: 2, GB: 3, US: 2 } },
+      { text: "20세기 모더니즘 — 바우하우스, 데 스틸처럼 불필요한 것을 모두 버린 건축", scores: { DE: 3, NL: 3, US: 2 } },
+    ]
+  },
+  {
+    emoji: "💼",
+    text: "나에게 이상적인 일과 삶의 균형은?",
+    options: [
+      { text: "열심히 일한 만큼 확실한 보상 — 커리어가 삶의 중심이야", scores: { US: 3, DE: 2, GB: 1 } },
+      { text: "저녁과 주말은 무조건 나만의 시간 — 워라밸이 최고야", scores: { FR: 3, NL: 2, DE: 2 } },
+      { text: "느긋하게 흘러가는 삶 — 오늘을 즐기는 게 최고야", scores: { IT: 3, ES: 3, GR: 2 } },
+      { text: "일과 취미 모두 열정적으로 — 둘 다 포기하기 싫어", scores: { GB: 2, US: 2, FR: 1, NL: 1 } },
+    ]
+  },
+  {
+    emoji: "✏️",
+    text: "만약 내가 건물을 설계한다면?",
+    options: [
+      { text: "기둥과 삼각형 지붕 — 영원히 변하지 않을 고전 양식으로", scores: { GR: 3, IT: 2, GB: 1 } },
+      { text: "자연을 닮은 곡선과 컬러풀한 타일 장식 — 세상에 하나뿐인 독창적인 건물", scores: { ES: 3, IT: 1, FR: 1 } },
+      { text: "유리와 철골 — 내부와 외부가 연결되는 투명하고 개방적인 공간", scores: { DE: 3, NL: 2, US: 2 } },
+      { text: "벽돌과 석재 — 주변 도시 풍경에 자연스럽게 녹아드는 건물", scores: { GB: 3, NL: 2, IT: 1 } },
+    ]
+  },
+  {
+    emoji: "🤝",
+    text: "나는 사람들과 어떻게 어울리는 편이야?",
+    options: [
+      { text: "처음엔 낯가리지만 친해지면 정말 끈끈한 스타일", scores: { DE: 3, NL: 2, GB: 2 } },
+      { text: "낯선 사람도 금방 친해지는 외향적인 스타일", scores: { US: 3, ES: 2, IT: 1 } },
+      { text: "가족·친구 중심, 함께하는 식사와 모임이 삶의 중심", scores: { IT: 3, ES: 2, GR: 2 } },
+      { text: "혼자도 잘 지내고 깊은 관계 몇 명이면 충분해", scores: { GB: 2, NL: 3, DE: 2 } },
+    ]
+  },
+  {
+    emoji: "🗺️",
+    text: "건축 답사 여행을 간다면 어디서 뭘 보고 싶어?",
+    options: [
+      { text: "아테네 아크로폴리스, 로마 포로 로마노 — 고대 문명의 거대한 유적들", scores: { GR: 3, IT: 3 } },
+      { text: "파리 노트르담, 베르사유 궁전 — 압도적인 스케일의 성당과 궁전", scores: { FR: 3, GB: 1, ES: 1 } },
+      { text: "바르셀로나 사그라다 파밀리아 — 세상에 없던 독창적인 건물들", scores: { ES: 3, NL: 1 } },
+      { text: "시카고 마천루, 베를린 바우하우스 — 현대건축의 혁명적인 공간들", scores: { US: 3, DE: 3, NL: 2 } },
+    ]
+  },
+  {
+    emoji: "🎨",
+    text: "가장 끌리는 색감과 분위기는?",
+    options: [
+      { text: "흰색과 파란색 — 지중해의 깨끗하고 시원한 느낌", scores: { GR: 3, IT: 1, ES: 1 } },
+      { text: "따뜻한 베이지·테라코타 — 오래된 유럽 건물의 따뜻한 색감", scores: { IT: 3, ES: 2, FR: 2 } },
+      { text: "모노톤 블랙·화이트·그레이 — 군더더기 없이 세련된 느낌", scores: { DE: 3, NL: 3, US: 1 } },
+      { text: "진한 레드·그린, 금빛 장식 — 고풍스럽고 클래식한 분위기", scores: { GB: 3, FR: 2, DE: 1 } },
+    ]
+  },
+  {
+    emoji: "💰",
+    text: "돈을 쓸 때 나는 어떤 편이야?",
+    options: [
+      { text: "여행, 음식, 문화 경험에 아낌없이 투자해", scores: { IT: 3, FR: 3, ES: 2 } },
+      { text: "실용적이고 오래 쓸 수 있는 것에 투자하는 가치 소비", scores: { DE: 3, NL: 2, GB: 2 } },
+      { text: "최신 트렌드, 좋은 물건으로 나를 표현해", scores: { US: 3, FR: 2, GB: 1 } },
+      { text: "필요한 만큼만 쓰고 단순하게 — 물건보다 경험이 중요해", scores: { GR: 2, NL: 3, ES: 2 } },
+    ]
+  }
+];
+
+const countries = {
+  GR: {
+    name: "그리스 🇬🇷", flag: "🇬🇷", fullName: "그리스",
+    desc: "질서와 비례, 조화를 추구하는 당신은 서양 건축의 뿌리 — 그리스와 딱 맞습니다! 완벽한 기하학으로 설계된 파르테논 신전, 도리아·이오니아·코린트 오더의 아름다운 기둥들, 그리고 신과 인간의 이상적 비례를 담은 건축이 당신을 기다립니다. 수천 년이 지나도 흔들리지 않는 고전의 미학이 바로 당신의 것입니다.",
+    traits: ["도리아 오더", "파르테논 신전", "고전 비례", "석조 건축"],
+    buildings: "파르테논 신전, 에렉테이온, 올림피아 제우스 신전"
+  },
+  IT: {
+    name: "이탈리아 🇮🇹", flag: "🇮🇹", fullName: "이탈리아",
+    desc: "웅장함과 예술적 아름다움을 동시에 추구하는 당신은 로마와 르네상스의 나라, 이탈리아! 콜로세움의 아치와 볼트, 판테온의 완벽한 돔, 그리고 브루넬레스키의 피렌체 두오모까지 — 인류 건축사의 정점들이 모두 이곳에 있습니다. 건축이 하나의 위대한 예술임을 믿는 당신의 감각과 딱 맞아떨어집니다.",
+    traits: ["콜로세움", "판테온", "르네상스 돔", "아치와 볼트"],
+    buildings: "콜로세움, 판테온, 피렌체 두오모, 성 베드로 대성당"
+  },
+  FR: {
+    name: "프랑스 🇫🇷", flag: "🇫🇷", fullName: "프랑스",
+    desc: "수직으로 하늘을 향해 뻗어오르는 힘과 빛을 사랑하는 당신은 고딕 건축과 바로크의 나라, 프랑스! 노트르담 대성당의 플라잉 버트레스와 스테인드글라스, 베르사유 궁전의 압도적 스케일, 그리고 에펠탑의 혁신적 철 구조까지 — 시대를 이끌어온 건축의 역사가 당신 앞에 펼쳐집니다.",
+    traits: ["고딕 대성당", "플라잉 버트레스", "베르사유 궁전", "에펠탑"],
+    buildings: "노트르담 대성당, 베르사유 궁전, 에펠탑, 루브르 궁전"
+  },
+  DE: {
+    name: "독일 🇩🇪", flag: "🇩🇪", fullName: "독일",
+    desc: "불필요한 장식을 버리고 기능과 형태의 일치를 추구하는 당신은 바우하우스의 나라, 독일! '형태는 기능을 따른다'는 모더니즘의 혁명적 선언이 당신의 철학과 맞닿아 있습니다. 그로피우스의 바우하우스, 미스 반 데어 로에의 투명한 유리 공간 — 20세기 건축을 바꾼 혁신이 여기에 있습니다.",
+    traits: ["바우하우스", "모더니즘", "기능주의", "철과 유리"],
+    buildings: "바우하우스 데사우, 바르셀로나 파빌리온(미스), 베를린 필하모니"
+  },
+  ES: {
+    name: "스페인 🇪🇸", flag: "🇪🇸", fullName: "스페인",
+    desc: "자연에서 영감을 받은 자유로운 곡선과 독창성을 사랑하는 당신은 가우디의 나라, 스페인! 사그라다 파밀리아의 유기적 구조, 구엘 공원의 모자이크 타일, 알람브라 궁전의 이슬람-기독교 융합 양식 — 세상 어디에도 없는 독창적인 건축이 당신의 감각과 완벽히 맞습니다.",
+    traits: ["가우디 건축", "사그라다 파밀리아", "알람브라 궁전", "모자이크 타일"],
+    buildings: "사그라다 파밀리아, 구엘 공원, 알람브라 궁전, 빌바오 구겐하임"
+  },
+  NL: {
+    name: "네덜란드 🇳🇱", flag: "🇳🇱", fullName: "네덜란드",
+    desc: "기하학적 추상과 색의 언어로 세계를 재해석하는 당신은 데 스틸(De Stijl)의 나라, 네덜란드! 몬드리안의 수직·수평선을 건축으로 옮긴 리트벨트의 슈뢰더 하우스, 현대 건축의 실험실 로테르담까지 — 건축을 하나의 철학적 언어로 이해하는 당신에게 딱 맞는 나라입니다.",
+    traits: ["데 스틸 운동", "슈뢰더 하우스", "추상 기하학", "현대 도시설계"],
+    buildings: "슈뢰더 하우스, 네덜란드 건축협회(NAi), 로테르담 큐보 하우스"
+  },
+  US: {
+    name: "미국 🇺🇸", flag: "🇺🇸", fullName: "미국",
+    desc: "새로운 기술과 재료로 인류의 한계를 넘어서는 것을 좋아하는 당신은 마천루의 나라, 미국! 루이스 설리번의 '형태는 기능을 따른다', 시카고 학파의 철골 고층 건물, 프랭크 로이드 라이트의 유기적 건축 — 건축을 통해 새로운 세계를 만들어온 도전 정신이 당신의 것입니다.",
+    traits: ["시카고파 마천루", "프레리 양식", "유기적 건축", "철골 구조"],
+    buildings: "홈 인슈어런스 빌딩, 낙수장(라이트), 시그램 빌딩, 엠파이어 스테이트 빌딩"
+  },
+  GB: {
+    name: "영국 🇬🇧", flag: "🇬🇧", fullName: "영국",
+    desc: "전통과 혁신이 공존하는 건축, 도시 속에 녹아든 역사적 레이어를 사랑하는 당신은 영국! 웨스트민스터 궁전의 고딕 리바이벌, 크리스탈 팰리스의 유리·철강 혁명, 그리고 세인트 폴 대성당의 장엄한 돔 — 보수와 혁신을 동시에 품은 영국 건축이 당신의 감각과 잘 어울립니다.",
+    traits: ["고딕 리바이벌", "크리스탈 팰리스", "세인트 폴 대성당", "산업혁명 건축"],
+    buildings: "웨스트민스터 궁전, 세인트 폴 대성당, 크리스탈 팰리스, 런던 타워"
+  },
+};
+
+let currentQ = 0;
+let scores = {};
+Object.keys(countries).forEach(c => scores[c] = 0);
+
+function startQuiz() {
+  showScreen('quiz-screen');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = questions[currentQ];
+  document.getElementById('q-emoji').textContent = q.emoji;
+  document.getElementById('q-text').textContent = q.text;
+  document.getElementById('progress-label').textContent = `${currentQ + 1} / ${questions.length}`;
+  document.getElementById('progress-fill').style.width = `${((currentQ) / questions.length) * 100}%`;
+
+  const container = document.getElementById('options-container');
+  container.innerHTML = '';
+  const labels = ['A', 'B', 'C', 'D'];
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = `<span class="option-num">${labels[i]}</span><span>${opt.text}</span>`;
+    btn.onclick = () => selectOption(opt.scores, btn);
+    container.appendChild(btn);
+  });
+}
+
+function selectOption(optScores, btn) {
+  document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  setTimeout(() => {
+    Object.entries(optScores).forEach(([c, v]) => { scores[c] = (scores[c] || 0) + v; });
+    currentQ++;
+    if (currentQ < questions.length) {
+      renderQuestion();
+    } else {
+      showLoading();
+    }
+  }, 300);
+}
+
+const loadingSteps = [
+  { emoji: '📐', text: '당신의 건축 감각을 분석하는 중...' },
+  { emoji: '🏛️', text: '세계 건축의 나라들과 비교하는 중...' },
+  { emoji: '✨', text: '당신에게 딱 맞는 건축의 나라를 찾았습니다!' },
+];
+
+function showLoading() {
+  showScreen('loading-screen');
+  let step = 0;
+  const interval = setInterval(() => {
+    if (step < loadingSteps.length) {
+      document.getElementById('loader-emoji').textContent = loadingSteps[step].emoji;
+      document.getElementById('loader-text').textContent = loadingSteps[step].text;
+      step++;
+    } else {
+      clearInterval(interval);
+      showResult();
+    }
+  }, 800);
+}
+
+function showResult() {
+  const sorted = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+  const topKey = sorted[0][0];
+  const top = countries[topKey];
+
+  document.getElementById('result-flag').textContent = top.flag;
+  document.getElementById('result-country').textContent = top.fullName;
+  document.getElementById('result-subtitle').textContent = `당신이 탐구할 건축의 나라는 ${top.fullName}!`;
+  document.getElementById('result-desc').textContent = top.desc;
+
+  const traitsEl = document.getElementById('result-traits');
+  traitsEl.innerHTML = top.traits.map(t => `<span class="trait-tag">${t}</span>`).join('');
+
+  // buildings hint
+  const existingHint = document.getElementById('buildings-hint');
+  if (existingHint) existingHint.remove();
+  const hintEl = document.createElement('div');
+  hintEl.id = 'buildings-hint';
+  hintEl.style.cssText = 'margin-top:16px; padding:14px 16px; background:rgba(90,180,224,0.08); border:1px solid rgba(90,180,224,0.2); border-radius:12px; font-size:14px; color:rgba(240,236,228,0.8); line-height:1.7;';
+  hintEl.innerHTML = `<span style="color:#5ab4e0; font-weight:700; font-size:11px; letter-spacing:2px; text-transform:uppercase;">✦ 조사 추천 건축물</span><br>${top.buildings}`;
+  traitsEl.after(hintEl);
+
+  // match bars (top 5)
+  const barsEl = document.getElementById('match-bars');
+  const maxScore = sorted[0][1];
+  barsEl.innerHTML = sorted.slice(0, 5).map(([key, score]) => {
+    const c = countries[key];
+    if (!c) return '';
+    const pct = Math.round((score / maxScore) * 100);
+    return `
+      <div class="match-item">
+        <span style="font-size:18px">${c.flag}</span>
+        <span class="match-label">${c.fullName}</span>
+        <div class="match-track"><div class="match-fill" data-pct="${pct}"></div></div>
+        <span class="match-pct">${pct}%</span>
+      </div>
+    `;
+  }).join('');
+
+  showScreen('result-screen');
+
+  // animate bars
+  setTimeout(() => {
+    document.querySelectorAll('.match-fill').forEach(el => {
+      el.style.width = el.dataset.pct + '%';
+    });
+  }, 100);
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+function retryQuiz() {
+  currentQ = 0;
+  Object.keys(scores).forEach(c => scores[c] = 0);
+  showScreen('intro-screen');
+}
+
+function copyResult() {
+  const country = document.getElementById('result-country').textContent;
+  const text = `🏛️ 서양건축사 심리테스트 결과: 나는 "${country}" 건축 스타일! 같이 해보자 → 나에게 맞는 건축의 나라는?`;
+  navigator.clipboard.writeText(text).then(() => {
+    const toast = document.getElementById('toast');
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2000);
+  });
+}
+</script>
+</body>
+</html>
